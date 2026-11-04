@@ -24,7 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
 /** Cerca i testi sincronizzati su LRCLIB rispettando i limiti del servizio. */
 public final class LrclibClient {
     private static final String BASE = "https://lrclib.net/api";
-    private static final String USER_AGENT = "LyricsMod/1.5.7 (https://numbfede.com)";
+    private static final String USER_AGENT = "LyricsMod/1.6.0 (https://numbfede.com)";
     private static final int MAX_RATE_LIMIT_RETRIES = 2;
     private static final double FIELD_SEARCH_TOLERANCE_S = 5;
     private static final double FREE_SEARCH_TOLERANCE_S = 8;

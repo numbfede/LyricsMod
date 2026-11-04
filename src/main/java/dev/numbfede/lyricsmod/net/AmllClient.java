@@ -30,7 +30,7 @@ import java.util.List;
 public final class AmllClient {
     private static final Logger LOGGER = LoggerFactory.getLogger("lyricsmod");
     private static final String BASE = "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main";
-    private static final String USER_AGENT = "LyricsMod/1.5.7 (https://numbfede.com)";
+    private static final String USER_AGENT = "LyricsMod/1.6.0 (https://numbfede.com)";
     private static final long INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000L;
     private static final long INDEX_CHECK_INTERVAL_MS = 15 * 60 * 1000L;
 

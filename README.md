@@ -1,13 +1,22 @@
 # LyricsMod
 
 Mod Fabric solo client per Minecraft 26.1, 26.1.1, 26.1.2, 26.2 e 26.3 (Java 25).
-Mostra nel mondo, parola per parola, il testo della canzone in riproduzione su Windows.
+Mostra nel mondo, parola per parola, il testo della canzone in riproduzione.
 I testi arrivano da [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) e [LRCLIB](https://lrclib.net).
 La mod le interroga entrambe e preferisce i tempi per parola. Se il brano ha solo i tempi per riga, quelli delle parole sono stimati.
 
+## Sistemi supportati
+
+- **Windows:** qualsiasi player che usa i controlli multimediali di sistema (Spotify, browser e altri).
+- **macOS:** Spotify e Apple Music. Al primo avvio macOS chiede il permesso di controllare il player: va concesso.
+
+Il jar è lo stesso per entrambi. `test-media.bat` e `test-media.sh` verificano il rilevamento senza avviare Minecraft.
+
 ## Compilare
 
-Doppio clic su `build.bat`. I jar finiscono in `dist/`, i log in `logs/`.
+Su Mac o Linux: `./build.sh` (serve un JDK 25, su Mac `brew install --cask temurin@25`).
+
+Su Windows: doppio clic su `build.bat`. I jar finiscono in `dist/`, i log in `logs/`.
 Lo script scarica Gradle (e un JDK 25 se non ne trova uno) in `%LOCALAPPDATA%\LyricsModBuild`.
 
 ## Installare
@@ -32,8 +41,6 @@ Non serve alcuna dipendenza: la mod riconosce la camera cinematica dal suo compo
 ## Testi mancanti
 
 Crea `config/lyricsmod/lyrics/Artista - Titolo.lrc` (o `Titolo.lrc`): il file ha la precedenza su LRCLIB.
-
-`test-media.bat` verifica il rilevamento della canzone senza avviare Minecraft.
 
 ## Test della logica
 

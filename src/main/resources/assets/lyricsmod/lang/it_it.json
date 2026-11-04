@@ -44,7 +44,7 @@
   "lyricsmod.status.not_synced": "Esiste solo un testo non sincronizzato",
   "lyricsmod.status.instrumental": "Brano strumentale",
   "lyricsmod.status.not_found": "Testo non trovato",
-  "lyricsmod.status.windows_only": "Il rilevamento della canzone funziona solo su Windows",
+  "lyricsmod.status.windows_only": "Il rilevamento della canzone funziona solo su Windows e macOS",
   "lyricsmod.command.on": "Testi attivati",
   "lyricsmod.command.off": "Testi disattivati",
   "lyricsmod.command.reload": "Ricerco il testo",

@@ -6,6 +6,8 @@ package dev.numbfede.lyricsmod.core;
  */
 public final class PlaybackClock {
     private static final long MAX_SAMPLE_AGE_MS = 3_600_000;
+    /** Sotto questa differenza si tiene la stima: su macOS ogni lettura ha qualche decina di ms di ritardo. */
+    private static final long JITTER_TOLERANCE_MS = 250;
 
     private long basePositionMs;
     private long baseTimeMs;
@@ -27,7 +29,12 @@ public final class PlaybackClock {
             }
         } else {
             boolean newSample = positionMs != lastSamplePositionMs || updatedAtMs != lastSampleUpdatedMs;
-            if (newSample) {
+            boolean withinJitter = started && playing && nowPlaying && updatedAtMs > 0
+                    && Math.abs(positionAt(updatedAtMs) - positionMs) < JITTER_TOLERANCE_MS;
+            if (newSample && withinJitter) {
+                lastSamplePositionMs = positionMs;
+                lastSampleUpdatedMs = updatedAtMs;
+            } else if (newSample) {
                 boolean credible = updatedAtMs > 0 && updatedAtMs <= nowMs && nowMs - updatedAtMs < MAX_SAMPLE_AGE_MS;
                 basePositionMs = positionMs;
                 baseTimeMs = credible ? updatedAtMs : nowMs;

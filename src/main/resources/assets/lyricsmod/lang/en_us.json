@@ -44,7 +44,7 @@
   "lyricsmod.status.not_synced": "Only unsynced lyrics exist",
   "lyricsmod.status.instrumental": "Instrumental track",
   "lyricsmod.status.not_found": "Lyrics not found",
-  "lyricsmod.status.windows_only": "Song detection only works on Windows",
+  "lyricsmod.status.windows_only": "Song detection only works on Windows and macOS",
   "lyricsmod.command.on": "Lyrics on",
   "lyricsmod.command.off": "Lyrics off",
   "lyricsmod.command.reload": "Searching lyrics again",

@@ -145,6 +145,13 @@ public final class CoreTests {
         future.update(5_000, 100_000, 9_000_000, true, 1_000_000);
         eq(5_000L, future.positionAt(1_000_000), "orario futuro ignorato");
 
+        PlaybackClock jitter = new PlaybackClock();
+        jitter.update(10_000, 200_000, 1_000_000, true, 1_000_000);
+        jitter.update(11_060, 200_000, 1_001_000, true, 1_001_000);
+        eq(12_000L, jitter.positionAt(1_002_000), "piccolo ritardo ignorato");
+        jitter.update(40_000, 200_000, 1_002_000, true, 1_002_000);
+        eq(40_000L, jitter.positionAt(1_002_000), "salto nel brano applicato");
+
         PlaybackClock noTimeline = new PlaybackClock();
         noTimeline.update(0, 0, 0, true, 2_000_000);
         noTimeline.update(0, 0, 0, true, 2_000_500);

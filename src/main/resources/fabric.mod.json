@@ -3,7 +3,7 @@
   "id": "lyricsmod",
   "version": "${version}",
   "name": "LyricsMod",
-  "description": "Shows the lyrics of the song you are playing in your world, word by word. Lyrics from LRCLIB. Windows only.",
+  "description": "Shows the lyrics of the song you are playing in your world, word by word. Lyrics from AMLL TTML DB and LRCLIB. Windows and macOS.",
   "authors": ["numbfede"],
   "environment": "client",
   "entrypoints": {

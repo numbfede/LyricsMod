@@ -14,12 +14,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Avvia lo script PowerShell e inoltra lo stato del player. Solo Windows. */
+/** Legge il player con lo strumento del sistema: PowerShell su Windows, osascript su macOS. */
 public final class MediaWatcher {
     private static final Logger LOGGER = LoggerFactory.getLogger("lyricsmod");
     private static final long RESTART_DELAY_MS = 5000;
+    private static final long MAC_POLL_MS = 1000;
+    private static final long MAC_TIMEOUT_SECONDS = 5;
 
     public record MediaState(boolean active, String title, String artist, String album, boolean playing,
                              long positionMs, long durationMs, long updatedAtMs) {
@@ -36,12 +39,20 @@ public final class MediaWatcher {
     }
 
     public static boolean isSupported() {
+        return isWindows() || isMac();
+    }
+
+    private static boolean isWindows() {
         return System.getProperty("os.name", "").toLowerCase().contains("windows");
+    }
+
+    private static boolean isMac() {
+        return System.getProperty("os.name", "").toLowerCase().contains("mac");
     }
 
     public void start() {
         if (!isSupported()) {
-            LOGGER.warn("Rilevamento della canzone disponibile solo su Windows");
+            LOGGER.warn("Song detection is only available on Windows and macOS");
             return;
         }
         Thread thread = new Thread(this::run, "LyricsMod-Media");
@@ -56,9 +67,13 @@ public final class MediaWatcher {
     }
 
     private void run() {
+        if (isMac()) {
+            runMac();
+            return;
+        }
         while (!Thread.currentThread().isInterrupted()) {
             try {
-                readUntilExit(extractScript());
+                readUntilExit(extractScript("media.ps1"));
             } catch (IOException | RuntimeException e) {
                 LOGGER.warn("Lettore multimediale interrotto: {}", e.toString());
             }
@@ -71,12 +86,56 @@ public final class MediaWatcher {
         }
     }
 
-    private Path extractScript() throws IOException {
+    /** osascript non resta aperto a scrivere sullo standard output: si interroga una volta al secondo. */
+    private void runMac() {
+        Path script;
+        try {
+            script = extractScript("media-mac.js");
+        } catch (IOException e) {
+            LOGGER.warn("Could not prepare song detection: {}", e.toString());
+            return;
+        }
+        while (!Thread.currentThread().isInterrupted()) {
+            try {
+                MediaState state = pollMac(script);
+                listener.accept(state == null ? MediaState.INACTIVE : state);
+                Thread.sleep(MAC_POLL_MS);
+            } catch (IOException e) {
+                LOGGER.warn("Song detection failed: {}", e.toString());
+                listener.accept(MediaState.INACTIVE);
+                try {
+                    Thread.sleep(RESTART_DELAY_MS);
+                } catch (InterruptedException interrupted) {
+                    return;
+                }
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    private MediaState pollMac(Path script) throws IOException, InterruptedException {
+        ProcessBuilder builder = new ProcessBuilder(List.of("osascript", "-l", "JavaScript", script.toString()));
+        builder.redirectError(workDir.resolve("media-error.log").toFile());
+        Process started = builder.start();
+        process = started;
+        try {
+            String output = new String(started.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+            if (!started.waitFor(MAC_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                return MediaState.INACTIVE;
+            }
+            return output.isEmpty() ? MediaState.INACTIVE : parse(output);
+        } finally {
+            started.destroy();
+        }
+    }
+
+    private Path extractScript(String name) throws IOException {
         Files.createDirectories(workDir);
-        Path script = workDir.resolve("media.ps1");
-        try (InputStream in = MediaWatcher.class.getResourceAsStream("/assets/lyricsmod/media.ps1")) {
+        Path script = workDir.resolve(name);
+        try (InputStream in = MediaWatcher.class.getResourceAsStream("/assets/lyricsmod/" + name)) {
             if (in == null) {
-                throw new IOException("media.ps1 mancante nel jar");
+                throw new IOException(name + " mancante nel jar");
             }
             Files.copy(in, script, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -115,7 +174,8 @@ public final class MediaWatcher {
                     json.get("playing").getAsBoolean(),
                     json.get("positionMs").getAsLong(),
                     json.get("durationMs").getAsLong(),
-                    json.get("updatedAtMs").getAsLong());
+                    // osascript legge la posizione nel momento della richiesta.
+                    json.has("updatedAtMs") ? json.get("updatedAtMs").getAsLong() : System.currentTimeMillis());
         } catch (RuntimeException e) {
             return null;
         }
