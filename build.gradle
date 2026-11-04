@@ -1,0 +1,43 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+def mc = findProperty('mc') ?: '26.3'
+def fabricApi = property("fabric_api_${mc}")
+def localBuildRoot = System.getenv('LOCALAPPDATA') ?: "${projectDir}/.local-build"
+
+version = "${mod_version}+mc${mc}"
+group = 'dev.numbfede'
+base.archivesName = 'lyricsmod'
+
+// Fuori da OneDrive: evita la sincronizzazione di migliaia di file di build.
+layout.buildDirectory = file("${localBuildRoot}/LyricsModBuild/output/${mc}")
+
+// Le poche API diverse tra le versioni stanno in sorgenti separati.
+sourceSets.main.java.srcDir(mc.startsWith('26.1') ? 'compat/26.1' : 'compat/26.2')
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
+}
+
+processResources {
+    // I vecchi TTF, se ancora presenti, non vanno nel jar.
+    exclude '**/*.ttf'
+    def props = [version: mod_version, mc: mc]
+    inputs.properties props
+    filesMatching('fabric.mod.json') {
+        expand props
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
