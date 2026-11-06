@@ -1,5 +1,6 @@
 package dev.numbfede.lyricsmod;
 
+import dev.numbfede.lyricsmod.core.BattleLayout;
 import dev.numbfede.lyricsmod.core.DisplayOptions;
 import dev.numbfede.lyricsmod.core.LyricLine;
 import dev.numbfede.lyricsmod.core.LyricLine.LyricWord;
@@ -25,7 +26,9 @@ final class LyricsPainter {
     private static final float PREVIOUS_SCALE = 0.75f;
 
     /** Coordinate relative al centro del blocco di testo, in pixel del font. */
-    record PlacedWord(FormattedCharSequence text, float centerX, float centerY, int width, float textY, float scale, float rotationDeg, int argb) {
+    /** {@code wordIndex} è la posizione nella riga corrente; le parole della riga precedente sono negative. */
+    record PlacedWord(FormattedCharSequence text, float centerX, float centerY, int width, float textY, float scale, float rotationDeg,
+                      int argb, int wordIndex) {
     }
 
     /** {@code width} è in unità del font, {@code x} e {@code layoutWidth} in pixel finali. */
@@ -43,7 +46,7 @@ final class LyricsPainter {
     static List<PlacedWord> paint(Font font, LyricsConfig config, LyricsTimeline.Frame frame, int maxRowWidth,
                                   boolean withPrevious, long timeMs) {
         Style style = textStyle(config);
-        boolean bundled = config.font != null && config.font.id != null && config.font.id.startsWith("lyricsmod:");
+        boolean bundled = isBundled(config);
         float fontScale = bundled ? BUNDLED_FONT_SCALE : 1f;
         float textY = bundled ? BUNDLED_TEXT_Y : DEFAULT_TEXT_Y;
         List<Slot> slots = layout(font, frame.line(), style, maxRowWidth, fontScale);
@@ -64,7 +67,7 @@ final class LyricsPainter {
                     frame.line().startMs(), frame.positionMs() - word.startMs(), active, timeMs);
             float y = top + slot.row() * ROW_HEIGHT + ROW_HEIGHT / 2f + look.yOffset();
             placed.add(new PlacedWord(slot.text(), slot.x() + slot.layoutWidth() / 2f, y, slot.width(), textY,
-                    look.scale() * exit * fontScale, look.rotationDeg(), argb(look.rgb(), look.alpha() * frame.opacity())));
+                    look.scale() * exit * fontScale, look.rotationDeg(), argb(look.rgb(), look.alpha() * frame.opacity()), slot.wordIndex()));
         }
 
         if (withPrevious && frame.previous() != null) {
@@ -76,7 +79,7 @@ final class LyricsPainter {
                 for (Slot slot : previous) {
                     if (slot.row() == lastRow) {
                         placed.add(new PlacedWord(slot.text(), (slot.x() + slot.layoutWidth() / 2f) * PREVIOUS_SCALE, y,
-                                slot.width(), textY, PREVIOUS_SCALE * fontScale, 0f, color));
+                                slot.width(), textY, PREVIOUS_SCALE * fontScale, 0f, color, -1 - slot.wordIndex()));
                     }
                 }
             }
@@ -88,7 +91,7 @@ final class LyricsPainter {
     static List<PlacedWord> paintScattered(Font font, LyricsConfig config, LyricsTimeline.Frame frame, float areaWidth,
                                            float areaHeight, float crosshairX, float crosshairY, long timeMs) {
         Style style = textStyle(config);
-        boolean bundled = config.font != null && config.font.id != null && config.font.id.startsWith("lyricsmod:");
+        boolean bundled = isBundled(config);
         float fontScale = bundled ? BUNDLED_FONT_SCALE : 1f;
         float textY = bundled ? BUNDLED_TEXT_Y : DEFAULT_TEXT_Y;
 
@@ -120,9 +123,54 @@ final class LyricsPainter {
             placed.add(new PlacedWord(texts.get(i), placement.centerX(), placement.centerY() + look.yOffset(), rawWidths[i], textY,
                     look.scale() * exit * fontScale * placement.size(),
                     look.rotationDeg() + (tilted ? placement.rotationDeg() : 0f),
-                    argb(look.rgb(), look.alpha() * frame.opacity())));
+                    argb(look.rgb(), look.alpha() * frame.opacity()), wordIndex));
         }
         return placed;
+    }
+
+    /**
+     * Parole da battaglia: un arco sopra l'avversario. Centro in unità dell'arco (x da -1 a 1,
+     * y da 0 ai fianchi a 1 sopra la testa); il renderer le porta nel mondo.
+     */
+    static List<PlacedWord> paintBattle(Font font, LyricsConfig config, LyricsTimeline.Frame frame, int maxWords, long timeMs) {
+        Style style = textStyle(config);
+        boolean bundled = isBundled(config);
+        float fontScale = bundled ? BUNDLED_FONT_SCALE : 1f;
+        float textY = bundled ? BUNDLED_TEXT_Y : DEFAULT_TEXT_Y;
+
+        List<LyricWord> words = frame.line().words();
+        WordGroups.Group group = WordGroups.current(words.size(), frame.revealedWords(), maxWords);
+        int count = group.to() - group.from();
+        long seed = frame.line().startMs() * 31 + group.from();
+        List<BattleLayout.Placement> placements = BattleLayout.place(count, seed);
+        float exit = 1f + (1f - frame.opacity()) * 0.12f;
+        int visible = Math.min(count, frame.revealedWords() - group.from());
+        List<PlacedWord> placed = new ArrayList<>(Math.max(0, visible));
+        for (int i = 0; i < visible; i++) {
+            int wordIndex = group.from() + i;
+            BattleLayout.Placement placement = placements.get(i);
+            FormattedCharSequence text = sequence(words.get(wordIndex).text(), style);
+            boolean active = wordIndex == frame.revealedWords() - 1;
+            WordAnimator.Look look = WordAnimator.look(config.style, config.palette, wordIndex, frame.line().startMs(),
+                    frame.positionMs() - words.get(wordIndex).startMs(), active, timeMs);
+            placed.add(new PlacedWord(text, placement.x() * placement.radius(), placement.y() * placement.radius(), font.width(text), textY,
+                    look.scale() * exit * fontScale * placement.size(), look.rotationDeg() + placement.rotationDeg(),
+                    argb(look.rgb(), look.alpha() * frame.opacity()), wordIndex));
+        }
+        return placed;
+    }
+
+    /** Gruppo di parole a schermo: serve a capire quando ne inizia uno nuovo. */
+    static long groupKey(LyricsConfig config, LyricsTimeline.Frame frame) {
+        if (config.layout == DisplayOptions.Layout.LINE) {
+            return frame.line().startMs() * 64;
+        }
+        WordGroups.Group group = WordGroups.current(frame.line().words().size(), frame.revealedWords(), config.maxWords);
+        return frame.line().startMs() * 64 + group.from();
+    }
+
+    private static boolean isBundled(LyricsConfig config) {
+        return config.font != null && config.font.id != null && config.font.id.startsWith("numbfedelyrics:");
     }
 
     private static List<Slot> layout(Font font, LyricLine line, Style style, int maxRowWidth, float fontScale) {

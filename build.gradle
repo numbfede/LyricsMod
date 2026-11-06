@@ -8,7 +8,7 @@ def localBuildRoot = System.getenv('LOCALAPPDATA') ?: "${projectDir}/.local-buil
 
 version = "${mod_version}+mc${mc}"
 group = 'dev.numbfede'
-base.archivesName = 'lyricsmod'
+base.archivesName = 'numbfedes-lyrics'
 
 // Fuori da OneDrive: evita la sincronizzazione di migliaia di file di build.
 layout.buildDirectory = file("${localBuildRoot}/LyricsModBuild/output/${mc}")

@@ -15,24 +15,35 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class LyricsMod implements ClientModInitializer {
+    private static final Logger LOGGER = LoggerFactory.getLogger("numbfedelyrics");
     private volatile boolean menuRequested;
 
     @Override
     public void onInitializeClient() {
-        Path dataDir = FabricLoader.getInstance().getConfigDir().resolve("lyricsmod");
+        Path dataDir = dataDir();
         LyricsConfig config = LyricsConfig.load();
         LyricsEngine engine = new LyricsEngine(config, dataDir);
 
         CinematicDetector cinematic = new CinematicDetector();
-        LyricsRenderer renderer = new LyricsRenderer(engine, config, cinematic);
+        CombatTracker combat = new CombatTracker();
+        combat.register();
+        LyricsRenderer renderer = new LyricsRenderer(engine, config, cinematic, combat);
         LevelRenderEvents.COLLECT_SUBMITS.register(renderer::render);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("lyricsmod", "lyrics"), new LyricsHud(engine, config, cinematic));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("numbfedelyrics", "lyrics"), new LyricsHud(engine, config, cinematic));
+        CoverArt cover = new CoverArt(dataDir.resolve("cover.img"));
+        NowPlayingHud widget = new NowPlayingHud(engine, config, cinematic, cover);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("numbfedelyrics", "now_playing"), widget);
 
         KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.lyricsmod.menu", InputConstants.KEY_K, KeyMapping.Category.MISC));
+                "key.numbfedelyrics.menu", InputConstants.KEY_K, KeyMapping.Category.MISC));
 
         // Il comando va eseguito dalla chat, che si chiude subito dopo: il menu si apre al tick seguente.
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) ->
@@ -43,10 +54,32 @@ public final class LyricsMod implements ClientModInitializer {
             }
             if (menuRequested) {
                 menuRequested = false;
-                ScreenOpener.open(new LyricsScreen(engine, config));
+                ScreenOpener.open(new LyricsScreen(engine, config, widget));
             }
         });
 
-        new MediaWatcher(dataDir, engine::onMedia).start();
+        new MediaWatcher(dataDir, state -> {
+            engine.onMedia(state);
+            cover.onMedia(state);
+        }).start();
+    }
+
+    /**
+     * Cartella dei dati: testi locali, cache e script. Chi arriva dalla 1.6, quando la mod si chiamava
+     * LyricsMod, ritrova i suoi testi salvati a mano perché la vecchia cartella viene spostata.
+     */
+    private static Path dataDir() {
+        Path config = FabricLoader.getInstance().getConfigDir();
+        Path current = config.resolve("numbfedelyrics");
+        Path old = config.resolve("lyricsmod");
+        if (!Files.exists(current) && Files.isDirectory(old)) {
+            try {
+                Files.move(old, current);
+                LOGGER.info("Data folder moved from config/lyricsmod to config/numbfedelyrics");
+            } catch (IOException e) {
+                LOGGER.warn("Could not move the old data folder: {}", e.toString());
+            }
+        }
+        return current;
     }
 }

@@ -3,13 +3,13 @@
     {
       "type": "space",
       "advances": {
-        " ": 4,
-        "\u00a0": 4
+        " ": 6,
+        "\u00a0": 6
       }
     },
     {
       "type": "bitmap",
-      "file": "lyricsmod:font/anton.png",
+      "file": "numbfedelyrics:font/marker.png",
       "height": 28,
       "ascent": 20,
       "chars": [

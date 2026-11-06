@@ -1,10 +1,14 @@
 {
   "schemaVersion": 1,
-  "id": "lyricsmod",
+  "id": "numbfedelyrics",
   "version": "${version}",
-  "name": "LyricsMod",
-  "description": "Shows the lyrics of the song you are playing in your world, word by word. Lyrics from AMLL TTML DB and LRCLIB. Windows and macOS.",
+  "name": "Numbfede's Lyrics",
+  "description": "The lyrics of the song you are listening to, word by word, inside your world. Bouncy animations, smart placement, battle words, a now-playing widget with cover art. Lyrics from AMLL TTML DB and LRCLIB. Windows and macOS.",
   "authors": ["numbfede"],
+  "contact": {
+    "homepage": "https://numbfede.com"
+  },
+  "icon": "assets/numbfedelyrics/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["dev.numbfede.lyricsmod.LyricsMod"]
@@ -14,5 +18,8 @@
     "minecraft": "${mc}",
     "java": ">=25",
     "fabric-api": "*"
+  },
+  "breaks": {
+    "lyricsmod": "*"
   }
 }

@@ -10,7 +10,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 
-ASSETS = Path("src/main/resources/assets/lyricsmod")
+ASSETS = Path("src/main/resources/assets/numbfedelyrics")
 SOURCES = Path("tools/font-src")
 FONTS = ["anton", "bebas", "bangers", "poppins", "marker"]
 
@@ -72,7 +72,7 @@ def generate(name):
     definition = {
         "providers": [
             {"type": "space", "advances": {" ": max(2, space), " ": max(2, space)}},
-            {"type": "bitmap", "file": f"lyricsmod:font/{name}.png", "height": HEIGHT, "ascent": ASCENT,
+            {"type": "bitmap", "file": f"numbfedelyrics:font/{name}.png", "height": HEIGHT, "ascent": ASCENT,
              "chars": ["".join(row) for row in rows]},
             {"type": "reference", "id": "minecraft:default"},
         ]

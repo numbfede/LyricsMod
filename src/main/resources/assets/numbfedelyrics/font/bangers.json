@@ -9,7 +9,7 @@
     },
     {
       "type": "bitmap",
-      "file": "lyricsmod:font/bangers.png",
+      "file": "numbfedelyrics:font/bangers.png",
       "height": 28,
       "ascent": 20,
       "chars": [

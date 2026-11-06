@@ -19,14 +19,23 @@ import java.util.function.Consumer;
 
 /** Legge il player con lo strumento del sistema: PowerShell su Windows, osascript su macOS. */
 public final class MediaWatcher {
-    private static final Logger LOGGER = LoggerFactory.getLogger("lyricsmod");
+    private static final Logger LOGGER = LoggerFactory.getLogger("numbfedelyrics");
     private static final long RESTART_DELAY_MS = 5000;
     private static final long MAC_POLL_MS = 1000;
     private static final long MAC_TIMEOUT_SECONDS = 5;
 
+    /**
+     * {@code coverId} cambia quando lo script di Windows ha salvato una nuova copertina in {@link #coverFile};
+     * {@code artworkUrl} è l'indirizzo della copertina che Spotify espone su macOS.
+     */
     public record MediaState(boolean active, String title, String artist, String album, boolean playing,
-                             long positionMs, long durationMs, long updatedAtMs) {
-        static final MediaState INACTIVE = new MediaState(false, "", "", "", false, 0, 0, 0);
+                             long positionMs, long durationMs, long updatedAtMs, long coverId, String artworkUrl) {
+        static final MediaState INACTIVE = new MediaState(false, "", "", "", false, 0, 0, 0, 0, "");
+    }
+
+    /** Copertina scritta dallo script di Windows accanto a sé stesso. */
+    public Path coverFile() {
+        return workDir.resolve("cover.img");
     }
 
     private final Path workDir;
@@ -55,7 +64,7 @@ public final class MediaWatcher {
             LOGGER.warn("Song detection is only available on Windows and macOS");
             return;
         }
-        Thread thread = new Thread(this::run, "LyricsMod-Media");
+        Thread thread = new Thread(this::run, "NumbfedesLyrics-Media");
         thread.setDaemon(true);
         thread.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -63,7 +72,7 @@ public final class MediaWatcher {
             if (current != null) {
                 current.destroy();
             }
-        }, "LyricsMod-MediaStop"));
+        }, "NumbfedesLyrics-MediaStop"));
     }
 
     private void run() {
@@ -133,7 +142,7 @@ public final class MediaWatcher {
     private Path extractScript(String name) throws IOException {
         Files.createDirectories(workDir);
         Path script = workDir.resolve(name);
-        try (InputStream in = MediaWatcher.class.getResourceAsStream("/assets/lyricsmod/" + name)) {
+        try (InputStream in = MediaWatcher.class.getResourceAsStream("/assets/numbfedelyrics/" + name)) {
             if (in == null) {
                 throw new IOException(name + " mancante nel jar");
             }
@@ -175,7 +184,9 @@ public final class MediaWatcher {
                     json.get("positionMs").getAsLong(),
                     json.get("durationMs").getAsLong(),
                     // osascript legge la posizione nel momento della richiesta.
-                    json.has("updatedAtMs") ? json.get("updatedAtMs").getAsLong() : System.currentTimeMillis());
+                    json.has("updatedAtMs") ? json.get("updatedAtMs").getAsLong() : System.currentTimeMillis(),
+                    json.has("coverId") && !json.get("coverId").isJsonNull() ? json.get("coverId").getAsLong() : 0,
+                    text(json, "artworkUrl"));
         } catch (RuntimeException e) {
             return null;
         }

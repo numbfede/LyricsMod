@@ -11,14 +11,20 @@ public final class DisplayOptions {
 
     public enum Layout { SCATTER, LINE }
 
+    /** Dove vivono le parole: davanti agli occhi, ferme nel mondo o stese sul pavimento. */
+    public enum Anchor { FOLLOW, WORLD, FLOOR }
+
+    /** Combinazioni pronte. {@code CUSTOM} indica che il giocatore ha cambiato qualcosa a mano. */
+    public enum Preset { BOUNCY, CINEMATIC, MINIMAL, KARAOKE, PVP, FLOOR, CUSTOM }
+
     public enum FontChoice {
         MINECRAFT(null),
         UNIFORM("minecraft:uniform"),
-        ANTON("lyricsmod:anton"),
-        BEBAS("lyricsmod:bebas"),
-        BANGERS("lyricsmod:bangers"),
-        POPPINS("lyricsmod:poppins"),
-        MARKER("lyricsmod:marker");
+        ANTON("numbfedelyrics:anton"),
+        BEBAS("numbfedelyrics:bebas"),
+        BANGERS("numbfedelyrics:bangers"),
+        POPPINS("numbfedelyrics:poppins"),
+        MARKER("numbfedelyrics:marker");
 
         public final String id;
 

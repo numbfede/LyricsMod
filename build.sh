@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compila LyricsMod per ogni versione 26.x stabile su macOS e Linux. I jar finiscono in dist/.
+# Compila Numbfede's Lyrics per ogni versione 26.x stabile su macOS e Linux. I jar finiscono in dist/.
 # Serve un JDK 25. Se manca un Gradle adatto, scarica il suo in .local-build/.
 set -u
 VERSIONS=(26.1 26.1.1 26.1.2 26.2 26.3)
@@ -10,7 +10,7 @@ cd "$ROOT"
 TOOLS="$ROOT/.local-build"
 mkdir -p "$TOOLS" logs dist
 SUMMARY=logs/summary.txt
-echo "LyricsMod build $(date '+%Y-%m-%dT%H:%M:%S')" > "$SUMMARY"
+echo "Numbfede's Lyrics build $(date '+%Y-%m-%dT%H:%M:%S')" > "$SUMMARY"
 say() { echo "$1" | tee -a "$SUMMARY"; }
 
 is_jdk25() { [ -n "${1:-}" ] && [ -x "$1/bin/javac" ] && grep -q 'JAVA_VERSION="25' "$1/release" 2>/dev/null; }
@@ -39,11 +39,14 @@ if [ ! -x "$GRADLE" ]; then
   rm -f "$TOOLS/gradle.zip"
 fi
 
+# I jar con il vecchio nome non vanno tenuti insieme ai nuovi.
+rm -f dist/lyricsmod-*.jar
+
 FAILED=0
 for mc in "${VERSIONS[@]}"; do
   echo "Compilo per Minecraft $mc (la prima volta puo' richiedere diversi minuti)..."
   if "$GRADLE" clean jar "-Pmc=$mc" --project-cache-dir "$TOOLS/project-cache" --no-daemon --console=plain --stacktrace > "logs/build-$mc.log" 2>&1; then
-    jar="$(find "$TOOLS/LyricsModBuild/output/$mc/libs" -name 'lyricsmod-*.jar' ! -name '*sources*' | head -1)"
+    jar="$(find "$TOOLS/LyricsModBuild/output/$mc/libs" -name 'numbfedes-lyrics-*.jar' ! -name '*sources*' | head -1)"
     cp "$jar" dist/
     say "OK    $mc -> dist/$(basename "$jar")"
   else

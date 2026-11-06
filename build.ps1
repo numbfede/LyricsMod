@@ -1,4 +1,4 @@
-# Compila LyricsMod per ogni versione 26.x stabile.
+# Compila Numbfede's Lyrics per ogni versione 26.x stabile.
 # Scarica Gradle (e un JDK 25 se manca) in %LOCALAPPDATA%\LyricsModBuild.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -13,7 +13,7 @@ $logs = Join-Path $root 'logs'
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $toolsRoot, $logs, $dist | Out-Null
 $summary = Join-Path $logs 'summary.txt'
-"LyricsMod build $(Get-Date -Format s)" | Set-Content -Encoding UTF8 $summary
+"Numbfede's Lyrics build $(Get-Date -Format s)" | Set-Content -Encoding UTF8 $summary
 
 function Write-Summary([string]$line) {
     Write-Host $line
@@ -77,13 +77,16 @@ try {
 
     $failed = 0
     Set-Location $root
+    # I jar con il vecchio nome non vanno tenuti insieme ai nuovi.
+    Get-ChildItem $dist -Filter 'lyricsmod-*.jar' -ErrorAction SilentlyContinue | Remove-Item -Force
+
     foreach ($mc in $versions) {
         $log = Join-Path $logs "build-$mc.log"
         Write-Host "Compilo per Minecraft $mc (la prima volta puo' richiedere diversi minuti)..."
         $command = "`"$gradle`" clean jar -Pmc=$mc --project-cache-dir `"$projectCache`" --no-daemon --console=plain --stacktrace > `"$log`" 2>&1"
         & cmd.exe /d /s /c "`"$command`""
         if ($LASTEXITCODE -eq 0) {
-            $jar = Get-ChildItem (Join-Path $toolsRoot "output\$mc\libs") -Filter 'lyricsmod-*.jar' |
+            $jar = Get-ChildItem (Join-Path $toolsRoot "output\$mc\libs") -Filter 'numbfedes-lyrics-*.jar' |
                 Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
             Copy-Item -Force $jar.FullName $dist
             Write-Summary "OK    $mc -> dist\$($jar.Name)"

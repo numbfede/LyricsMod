@@ -1,7 +1,7 @@
 package dev.numbfede.lyricsmod;
 
+import dev.numbfede.lyricsmod.core.DemoSong;
 import dev.numbfede.lyricsmod.core.LocalLyrics;
-import dev.numbfede.lyricsmod.core.LrcParser;
 import dev.numbfede.lyricsmod.core.LyricsChooser;
 import dev.numbfede.lyricsmod.core.LyricLine;
 import dev.numbfede.lyricsmod.core.LyricsTimeline;
@@ -30,23 +30,23 @@ public final class LyricsEngine {
     private record Resolved(LyricsChooser.Option option, String missingStatusKey) {
     }
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("lyricsmod");
+    /** Cosa mostra il riquadro "in riproduzione". */
+    public record NowPlaying(String title, String artist, boolean playing, long positionMs, long durationMs, boolean demo) {
+    }
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("numbfedelyrics");
     private static final int CACHE_SIZE = 64;
     private static final long SETTLE_MS = 800;
     private static final long DURATION_CHANGE_MS = 2000;
-    private static final long PREVIEW_LOOP_MS = 9000;
     private static final long PREVIEW_ACTIVE_MS = 300;
-    private static final LyricsTimeline PREVIEW = new LyricsTimeline(LrcParser.parse("""
-            [00:00.40]<00:00.40>This <00:00.80>is <00:01.15>how <00:01.55>your <00:01.95>lyrics <00:02.60>will <00:03.00>look
-            [00:04.40]<00:04.40>word <00:04.90>by <00:05.30>word <00:05.90>on <00:06.25>the <00:06.60>beat
-            """, PREVIEW_LOOP_MS));
+    private static final LyricsTimeline DEMO = new LyricsTimeline(DemoSong.lines());
 
     private final LyricsConfig config;
     private final Path localLyricsDir;
     private final LrclibClient lrclib = new LrclibClient();
     private final AmllClient amll;
     private final ExecutorService fetcher = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "LyricsMod-Lyrics");
+        Thread thread = new Thread(runnable, "NumbfedesLyrics-Lyrics");
         thread.setDaemon(true);
         return thread;
     });
@@ -59,7 +59,7 @@ public final class LyricsEngine {
 
     private volatile String trackKey = "";
     private volatile String trackLabel = "";
-    private volatile String statusKey = "lyricsmod.status.no_song";
+    private volatile String statusKey = "numbfedelyrics.status.no_song";
     private volatile String statusSource = "";
     private volatile boolean playing;
     private volatile PlaybackClock clock = new PlaybackClock();
@@ -68,6 +68,7 @@ public final class LyricsEngine {
     private volatile MediaState latestState;
     private volatile boolean searching;
     private volatile long searchedDurationMs;
+    private volatile long demoStartedAt = -1;
 
     public LyricsEngine(LyricsConfig config, Path dataDir) {
         this.config = config;
@@ -87,7 +88,7 @@ public final class LyricsEngine {
             trackLabel = "";
             timeline = null;
             playing = false;
-            statusKey = "lyricsmod.status.no_song";
+            statusKey = "numbfedelyrics.status.no_song";
             return;
         }
 
@@ -120,7 +121,7 @@ public final class LyricsEngine {
     }
 
     private void requestLyrics(String key) {
-        statusKey = "lyricsmod.status.searching";
+        statusKey = "numbfedelyrics.status.searching";
         searching = true;
         fetcher.execute(() -> {
             try {
@@ -150,7 +151,7 @@ public final class LyricsEngine {
             List<LyricLine> local = LocalLyrics.find(localLyricsDir, state.title(), state.artist(), state.durationMs());
             if (!local.isEmpty()) {
                 timeline = new LyricsTimeline(local);
-                statusKey = "lyricsmod.status.local";
+                statusKey = "numbfedelyrics.status.local";
                 return;
             }
         } catch (IOException | RuntimeException e) {
@@ -170,7 +171,7 @@ public final class LyricsEngine {
             }
             if (resolved == null) {
                 if (key.equals(trackKey)) {
-                    statusKey = "lyricsmod.status.error";
+                    statusKey = "numbfedelyrics.status.error";
                 }
                 return;
             }
@@ -185,7 +186,7 @@ public final class LyricsEngine {
         if (option != null) {
             timeline = new LyricsTimeline(option.lines());
             statusSource = option.source();
-            statusKey = option.wordTimed() ? "lyricsmod.status.found_word" : "lyricsmod.status.found_line";
+            statusKey = option.wordTimed() ? "numbfedelyrics.status.found_word" : "numbfedelyrics.status.found_line";
         } else {
             statusKey = resolved.missingStatusKey();
         }
@@ -229,9 +230,9 @@ public final class LyricsEngine {
             return null; // Un errore non è un "testo non trovato": non va messo in cache.
         }
         return new Resolved(null, switch (fromLrclib.status()) {
-            case NOT_SYNCED -> "lyricsmod.status.not_synced";
-            case INSTRUMENTAL -> "lyricsmod.status.instrumental";
-            default -> "lyricsmod.status.not_found";
+            case NOT_SYNCED -> "numbfedelyrics.status.not_synced";
+            case INSTRUMENTAL -> "numbfedelyrics.status.instrumental";
+            default -> "numbfedelyrics.status.not_found";
         });
     }
 
@@ -240,8 +241,48 @@ public final class LyricsEngine {
         previewRequestedAt = System.currentTimeMillis();
     }
 
+    /** Fa partire il brano dimostrativo, che ha la precedenza su tutto finché non finisce. */
+    public void startDemo() {
+        demoStartedAt = System.currentTimeMillis();
+    }
+
+    public void stopDemo() {
+        demoStartedAt = -1;
+    }
+
+    public boolean demoActive() {
+        long started = demoStartedAt;
+        return started >= 0 && System.currentTimeMillis() - started < DemoSong.DURATION_MS;
+    }
+
+    /** Il menu è aperto: i riquadri vanno mostrati anche senza un brano, per poterli sistemare. */
+    public boolean previewActive() {
+        return System.currentTimeMillis() - previewRequestedAt < PREVIEW_ACTIVE_MS;
+    }
+
+    /** Null se non c'è niente in riproduzione. */
+    public NowPlaying nowPlaying() {
+        long now = System.currentTimeMillis();
+        if (demoActive()) {
+            return new NowPlaying(DemoSong.TITLE, DemoSong.ARTIST, true, now - demoStartedAt, DemoSong.DURATION_MS, true);
+        }
+        MediaState state = latestState;
+        if (state == null || !state.active() || state.title().isBlank()) {
+            return null;
+        }
+        long position = Math.min(clock.positionAt(now), Math.max(0, state.durationMs()));
+        return new NowPlaying(state.title(), state.artist(), state.playing(), position, state.durationMs(), false);
+    }
+
     public LyricsTimeline.Frame frame() {
         long now = System.currentTimeMillis();
+        if (demoActive()) {
+            LyricsTimeline.Frame demo = DEMO.at(now - demoStartedAt);
+            if (demo != null) {
+                return demo;
+            }
+            return null;
+        }
         LyricsTimeline current = timeline;
         if (current != null && playing) {
             LyricsTimeline.Frame frame = current.at(clock.positionAt(now) + config.offsetMs);
@@ -250,14 +291,18 @@ public final class LyricsEngine {
             }
         }
         if (now - previewRequestedAt < PREVIEW_ACTIVE_MS) {
-            return PREVIEW.at(now % PREVIEW_LOOP_MS);
+            // Nel menu, senza un testo vero, gira il brano dimostrativo.
+            return DEMO.at(now % DemoSong.DURATION_MS);
         }
         return null;
     }
 
     public Component statusLine() {
+        if (demoActive()) {
+            return Component.translatable("numbfedelyrics.status.demo");
+        }
         String key = statusKey;
-        Component status = key.startsWith("lyricsmod.status.found_")
+        Component status = key.startsWith("numbfedelyrics.status.found_")
                 ? Component.translatable(key, statusSource)
                 : Component.translatable(key);
         return trackLabel.isEmpty() ? status : Component.literal(trackLabel + " | ").append(status);

@@ -12,6 +12,14 @@ function readPlayer(name, durationInMilliseconds) {
         }
         var track = app.currentTrack();
         var duration = Number(track.duration()) || 0;
+        var artwork = '';
+        if (name === 'Spotify') {
+            try {
+                artwork = String(track.artworkUrl() || '');
+            } catch (ignored) {
+                artwork = '';
+            }
+        }
         return {
             active: true,
             app: name,
@@ -20,7 +28,8 @@ function readPlayer(name, durationInMilliseconds) {
             album: String(track.album() || ''),
             playing: state === 'playing',
             positionMs: Math.round((Number(app.playerPosition()) || 0) * 1000),
-            durationMs: Math.round(durationInMilliseconds ? duration : duration * 1000)
+            durationMs: Math.round(durationInMilliseconds ? duration : duration * 1000),
+            artworkUrl: artwork
         };
     } catch (error) {
         return null;

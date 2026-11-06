@@ -1,4 +1,9 @@
 import dev.numbfede.lyricsmod.core.AmllIndex;
+import dev.numbfede.lyricsmod.core.BattleLayout;
+import dev.numbfede.lyricsmod.core.DemoSong;
+import dev.numbfede.lyricsmod.core.ImageScaler;
+import dev.numbfede.lyricsmod.core.SmartDepth;
+import dev.numbfede.lyricsmod.core.WidgetPlacement;
 import dev.numbfede.lyricsmod.core.CinematicDepth;
 import dev.numbfede.lyricsmod.core.CinematicDetector;
 import dev.numbfede.lyricsmod.core.DisplayOptions;
@@ -36,6 +41,11 @@ public final class CoreTests {
         palettes();
         cinematic();
         cinematicDepth();
+        battle();
+        demo();
+        smartDepth();
+        images();
+        widget();
         System.out.println("OK: " + checks + " controlli");
     }
 
@@ -445,6 +455,120 @@ public final class CoreTests {
             check(Math.abs(target - depth) >= 1.49f, "il piano non attraversa il corpo");
             check(target >= 6f, "mai piu vicino della distanza scelta");
         }
+    }
+
+    private static void battle() {
+        eq(0, BattleLayout.place(0, 1).size(), "nessuna parola");
+        BattleLayout.Placement single = BattleLayout.place(1, 5).get(0);
+        check(Math.abs(single.x()) < 0.15f && single.y() > 0.98f, "una parola sola sta sopra la testa");
+        for (int count = 2; count <= 8; count++) {
+            for (long seed = 0; seed < 200; seed++) {
+                List<BattleLayout.Placement> arc = BattleLayout.place(count, seed);
+                eq(count, arc.size(), "una posizione per parola");
+                for (int i = 0; i < count; i++) {
+                    BattleLayout.Placement p = arc.get(i);
+                    check(p.y() > 0.1f, "l'arco resta sopra i fianchi");
+                    check(p.radius() >= 1f && p.radius() <= 1.25f, "raggio nei limiti");
+                    check(p.size() >= 0.9f && p.size() <= 1.35f, "grandezza nei limiti");
+                    check(Math.abs(p.rotationDeg()) <= 10f, "rotazione contenuta");
+                    if (i > 0) {
+                        // Da sinistra a destra: si leggono in ordine.
+                        check(p.x() > arc.get(i - 1).x(), "ordine da sinistra a destra");
+                    }
+                }
+            }
+        }
+        eq(BattleLayout.place(5, 42), BattleLayout.place(5, 42), "stesso seme, stesso arco");
+    }
+
+    private static void demo() {
+        List<LyricLine> lines = DemoSong.lines();
+        eq(5, lines.size(), "righe del brano dimostrativo");
+        long previousEnd = 0;
+        for (LyricLine line : lines) {
+            check(line.startMs() >= previousEnd, "le righe non si sovrappongono");
+            check(!line.words().isEmpty(), "ogni riga ha parole");
+            long wordEnd = line.startMs();
+            for (LyricLine.LyricWord word : line.words()) {
+                check(word.startMs() >= wordEnd && word.endMs() > word.startMs(), "parole in sequenza");
+                wordEnd = word.endMs();
+            }
+            previousEnd = line.endMs();
+        }
+        check(DemoSong.DURATION_MS > previousEnd, "la demo finisce dopo l'ultima riga");
+        LyricsTimeline timeline = new LyricsTimeline(lines);
+        check(timeline.at(0) == null, "silenzio iniziale");
+        LyricsTimeline.Frame frame = timeline.at(lines.get(0).startMs() + 10);
+        check(frame != null && frame.revealedWords() == 1, "la prima parola compare subito");
+        check(timeline.at(DemoSong.DURATION_MS + 10) == null, "dopo la fine non resta niente");
+    }
+
+    private static void smartDepth() {
+        eq(1f, SmartDepth.factor(-1, 6), "vista libera");
+        eq(1f, SmartDepth.factor(7, 6), "ostacolo oltre la parola");
+        float factor = SmartDepth.factor(3, 6);
+        check(Math.abs(factor * 6 - (3 - SmartDepth.MARGIN)) < 1e-4, "davanti al muro con un margine");
+        check(Math.abs(SmartDepth.factor(0.1f, 6) * 6 - SmartDepth.MIN_DISTANCE) < 1e-4, "mai troppo vicino alla camera");
+        eq(1f, SmartDepth.factor(2, 0), "distanza non valida");
+        float value = 1f;
+        for (int i = 0; i < 30; i++) {
+            value = SmartDepth.approach(value, 0.5f, 1 / 60f);
+        }
+        check(value < 0.55f && value >= 0.5f, "si avvicina in fretta");
+        float back = value;
+        for (int i = 0; i < 6; i++) {
+            back = SmartDepth.approach(back, 1f, 1 / 60f);
+        }
+        check(back > value && back < 0.75f, "torna indietro con calma");
+        eq(0.8f, SmartDepth.approach(Float.NaN, 0.8f, 0.1f), "valore iniziale");
+    }
+
+    private static void images() {
+        int[] gray = new int[300 * 200];
+        java.util.Arrays.fill(gray, 0xFF808080);
+        int[] thumb = ImageScaler.squareThumbnail(gray, 300, 200, 64);
+        eq(64 * 64, thumb.length, "miniatura quadrata");
+        for (int pixel : thumb) {
+            eq(0xFF808080, pixel, "colore uniforme conservato");
+        }
+        // Metà sinistra nera, destra bianca: il ritaglio è centrato.
+        int[] split = new int[400 * 100];
+        for (int y = 0; y < 100; y++) {
+            for (int x = 0; x < 400; x++) {
+                split[y * 400 + x] = x < 200 ? 0xFF000000 : 0xFFFFFFFF;
+            }
+        }
+        int[] cropped = ImageScaler.squareThumbnail(split, 400, 100, 10);
+        eq(0xFF000000, cropped[0], "a sinistra del centro e' nero");
+        eq(0xFFFFFFFF, cropped[9], "a destra del centro e' bianco");
+        int[] upscaled = ImageScaler.squareThumbnail(new int[]{0xFF112233}, 1, 1, 8);
+        eq(0xFF112233, upscaled[63], "anche un'immagine minuscola riempie la miniatura");
+        int[] cover = ImageScaler.demoCover(128);
+        eq(128 * 128, cover.length, "copertina della demo");
+        check((cover[0] >>> 24) == 0xFF, "copertina opaca");
+        boolean caught = false;
+        try {
+            ImageScaler.squareThumbnail(new int[3], 2, 2, 4);
+        } catch (IllegalArgumentException e) {
+            caught = true;
+        }
+        check(caught, "immagine incompleta rifiutata");
+    }
+
+    private static void widget() {
+        eq(0f, WidgetPlacement.position(0, 400, 100), "bordo sinistro");
+        eq(300f, WidgetPlacement.position(1, 400, 100), "bordo destro senza uscire");
+        eq(0f, WidgetPlacement.position(0.5f, 80, 100), "riquadro piu grande dello schermo");
+        eq(300f, WidgetPlacement.position(5, 400, 100), "frazione oltre 1");
+        for (float fraction = 0; fraction <= 1; fraction += 0.05f) {
+            float position = WidgetPlacement.position(fraction, 480, 130);
+            check(Math.abs(WidgetPlacement.fraction(position, 480, 130) - fraction) < 1e-4, "trascinamento reversibile");
+        }
+        eq(1f, WidgetPlacement.fraction(9999, 480, 130), "trascinato oltre il bordo");
+        eq(0f, WidgetPlacement.fraction(-50, 480, 130), "trascinato prima del bordo");
+        eq(1f, WidgetPlacement.clampScale(Float.NaN), "scala non valida");
+        eq(WidgetPlacement.MAX_SCALE, WidgetPlacement.clampScale(99), "scala massima");
+        eq(WidgetPlacement.MIN_SCALE, WidgetPlacement.clampScale(0), "scala minima");
     }
 
     private static void check(boolean condition, String label) {

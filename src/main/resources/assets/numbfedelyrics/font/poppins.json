@@ -3,13 +3,13 @@
     {
       "type": "space",
       "advances": {
-        " ": 3,
-        "\u00a0": 3
+        " ": 4,
+        "\u00a0": 4
       }
     },
     {
       "type": "bitmap",
-      "file": "lyricsmod:font/bebas.png",
+      "file": "numbfedelyrics:font/poppins.png",
       "height": 28,
       "ascent": 20,
       "chars": [

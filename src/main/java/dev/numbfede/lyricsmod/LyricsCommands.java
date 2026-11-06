@@ -29,32 +29,38 @@ final class LyricsCommands {
                 .then(ClientCommands.literal("on").executes(context -> {
                     config.enabled = true;
                     renderer.resetAnchor();
-                    return saved(context, config, Component.translatable("lyricsmod.command.on"));
+                    return saved(context, config, Component.translatable("numbfedelyrics.command.on"));
                 }))
                 .then(ClientCommands.literal("off").executes(context -> {
                     config.enabled = false;
-                    return saved(context, config, Component.translatable("lyricsmod.command.off"));
+                    return saved(context, config, Component.translatable("numbfedelyrics.command.off"));
                 }))
                 .then(ClientCommands.literal("reload").executes(context -> {
                     engine.reload();
                     renderer.resetAnchor();
-                    context.getSource().sendFeedback(Component.translatable("lyricsmod.command.reload"));
+                    context.getSource().sendFeedback(Component.translatable("numbfedelyrics.command.reload"));
+                    return 1;
+                }))
+                .then(ClientCommands.literal("demo").executes(context -> {
+                    engine.startDemo();
+                    renderer.resetAnchor();
+                    context.getSource().sendFeedback(Component.translatable("numbfedelyrics.command.demo"));
                     return 1;
                 }))
                 .then(ClientCommands.literal("offset")
                         .then(ClientCommands.argument("ms", IntegerArgumentType.integer(-10000, 10000)).executes(context -> {
                             config.offsetMs = IntegerArgumentType.getInteger(context, "ms");
-                            return saved(context, config, Component.translatable("lyricsmod.command.offset", config.offsetMs));
+                            return saved(context, config, Component.translatable("numbfedelyrics.command.offset", config.offsetMs));
                         }))));
     }
 
     private static int status(CommandContext<FabricClientCommandSource> context, LyricsEngine engine, LyricsConfig config) {
         FabricClientCommandSource source = context.getSource();
         if (!MediaWatcher.isSupported()) {
-            source.sendError(Component.translatable("lyricsmod.status.windows_only"));
+            source.sendError(Component.translatable("numbfedelyrics.status.windows_only"));
             return 0;
         }
-        source.sendFeedback(Component.translatable(config.enabled ? "lyricsmod.command.prefix_on" : "lyricsmod.command.prefix_off")
+        source.sendFeedback(Component.translatable(config.enabled ? "numbfedelyrics.command.prefix_on" : "numbfedelyrics.command.prefix_off")
                 .append(engine.statusLine()));
         return 1;
     }
