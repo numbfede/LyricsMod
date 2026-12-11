@@ -50,6 +50,16 @@ jobs:
           find .local-build/LyricsModBuild/output/${{ matrix.mc }}/libs -name 'numbfedes-lyrics-*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
           ls -la dist
           test "$(ls dist | wc -l)" -eq 1
+      - name: Check jar
+        run: |
+          jar=$(ls dist/*.jar)
+          unzip -p "$jar" fabric.mod.json | tee meta.json
+          grep -q '"minecraft": "${{ matrix.mc }}"' meta.json
+          if grep -q '\${' meta.json; then echo "fabric.mod.json not expanded"; exit 1; fi
+          unzip -l "$jar" | grep -q 'assets/numbfedelyrics/icon.png'
+          unzip -l "$jar" | grep -q 'assets/numbfedelyrics/media.ps1'
+          unzip -l "$jar" | grep -q 'assets/numbfedelyrics/media-mac.js'
+          if unzip -l "$jar" | grep -q '\.ttf$'; then echo "TTF fonts must not be in the jar"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: numbfedes-lyrics-mc${{ matrix.mc }}
@@ -74,6 +84,10 @@ jobs:
         run: |
           ls -la artifacts
           notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          version=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match mod_version $version"; exit 1
+          fi
           if [ -f "$notes" ]; then
             gh release create "$GITHUB_REF_NAME" artifacts/*.jar --title "Numbfede's Lyrics ${GITHUB_REF_NAME#v}" --notes-file "$notes"
           else

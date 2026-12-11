@@ -1,65 +1,67 @@
+<p align="center"><img src="src/main/resources/assets/numbfedelyrics/icon.png" width="96" alt="Numbfede's Lyrics icon"></p>
+
 # Numbfede's Lyrics
 
-Mod Fabric solo client per Minecraft 26.1, 26.1.1, 26.1.2, 26.2 e 26.3 (Java 25).
-Mostra nel mondo, parola per parola, il testo della canzone che stai ascoltando.
-I testi arrivano da [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) e [LRCLIB](https://lrclib.net).
-La mod le interroga entrambe e preferisce i tempi per parola. Se il brano ha solo i tempi per riga, quelli delle parole sono stimati.
+The lyrics of the song you are listening to, word by word, inside your Minecraft world.
 
-Fino alla 1.6 si chiamava LyricsMod. Le impostazioni e i testi salvati a mano vengono importati da soli al primo avvio.
-Il vecchio jar `lyricsmod-*.jar` va tolto dalla cartella `mods`: se restano tutti e due, Fabric lo segnala all'avvio.
+Client-side Fabric mod for Minecraft **26.1, 26.1.1, 26.1.2, 26.2 and 26.3** (Java 25). Works on **Windows** and **macOS**.
 
-## Cosa fa
+**[⬇ Download the latest release](https://github.com/numbfede/LyricsMod/releases/latest)**
 
-- **Bouncy:** le parole saltano fuori a tempo, sparse sullo schermo, con 19 palette di colori e 7 font.
-- **Preset:** Bouncy, Cinematico, Minimal, Karaoke, PvP e Pavimento, da cambiare con un clic.
-- **Tieni il passo:** anche correndo o volando il testo non resta indietro; solo la rotazione è ammorbidita.
-- **Evita muri e mob:** se una parola finirebbe dentro un blocco o un'entità viene avvicinata, restando uguale a schermo.
-- **Parole da battaglia:** quando colpisci un mob o un giocatore il testo gli gira attorno alla testa.
-- **Fisse nel mondo o sul pavimento:** le parole possono restare dove compaiono, in piedi o stese a terra.
-- **In riproduzione:** un riquadro con copertina, titolo, artista e avanzamento, da trascinare e ridimensionare.
-- **Demo:** un brano dimostrativo per provare gli stili senza un player.
-- **Cinematiche AFK:** i testi restano visibili durante le inquadrature di mod come AFK Cinematics, senza dipendenze.
+## Features
 
-## Sistemi supportati
+- **Bouncy words:** every word pops in on the beat, scattered across the screen, with 19 colour palettes and 7 fonts.
+- **Presets:** Bouncy, Cinematic, Minimal, Karaoke, PvP and Floor, one click away.
+- **Keeps up with you:** sprinting or flying, the lyrics never lag behind.
+- **Avoids walls and mobs:** a word that would end up inside a block or a creature moves closer and looks the same on screen.
+- **Battle words:** hit a mob or a player and the lyrics arc around their head.
+- **Stay in the world or lie on the floor:** words can stay where they appear, standing or flat on the ground.
+- **Now playing card:** cover art, title, artist and progress. Drag it anywhere and resize it with the mouse wheel.
+- **Demo song:** try every style without a music player.
+- **Cinematic cameras:** lyrics stay visible during camera mods such as AFK Cinematics.
 
-- **Windows:** qualsiasi player che usa i controlli multimediali di sistema (Spotify, browser e altri), copertina compresa.
-- **macOS:** Spotify e Apple Music. Al primo avvio macOS chiede il permesso di controllare il player: va concesso.
+Lyrics come from [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) and [LRCLIB](https://lrclib.net). The mod asks both and prefers word-timed lyrics.
 
-Se il player non dà la copertina, la mod la cerca sul catalogo di iTunes.
-Il jar è lo stesso per entrambi. `test-media.bat` e `test-media.sh` verificano il rilevamento senza avviare Minecraft.
+## Install
 
-## Compilare
+1. Install [Fabric Loader](https://fabricmc.net/use/) 0.18.4 or newer for your Minecraft version.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) for the same version in your `mods` folder.
+3. From the [latest release](https://github.com/numbfede/LyricsMod/releases/latest), download the jar whose name ends with your version (for example `+mc26.3.jar`) and put it in `mods`.
 
-Su Mac o Linux: `./build.sh` (serve un JDK 25, su Mac `brew install --cask temurin@25`).
+Upgrading from LyricsMod 1.6 or older: remove the old `lyricsmod-*.jar`. Your settings and saved lyrics are imported automatically.
 
-Su Windows: doppio clic su `build.bat`. I jar finiscono in `dist/`, i log in `logs/`.
-Lo script scarica Gradle (e un JDK 25 se non ne trova uno) in `%LOCALAPPDATA%\LyricsModBuild`.
+## Supported players
 
-## Installare
+- **Windows:** any player that uses the system media controls (Spotify, browsers and more), cover art included.
+- **macOS:** Spotify and Apple Music. The first time, macOS asks for permission to control the player: allow it.
 
-Copia in `mods/` il jar della tua versione e la Fabric API corrispondente.
+If the player gives no cover art, the mod looks it up in the iTunes catalogue.
 
-## Menu e comandi
+## Menu and commands
 
-Tasto `K` (modificabile nei controlli) oppure `/lyrics menu`. Il pannello ha quattro schede: Aspetto, Posizione, Mondo e Widget.
-Il pulsante ⇄ sposta il pannello dall'altro lato dello schermo. Con il menu aperto, se non c'è un testo in riproduzione, gira il brano dimostrativo.
-Il riquadro "in riproduzione" si trascina con il mouse; la rotella sopra il riquadro lo ingrandisce o lo rimpicciolisce.
+Press `K` (rebindable) or type `/lyrics menu`. The panel has four tabs: Look, Position, World and Widget. The ⇄ button moves it to the other side of the screen.
 
-- `/lyrics`: stato
-- `/lyrics on` / `off`
-- `/lyrics demo`: brano dimostrativo
-- `/lyrics reload`: ricerca di nuovo il testo
-- `/lyrics offset <ms>`: valori positivi anticipano il testo
+| Command | What it does |
+| --- | --- |
+| `/lyrics` | Status |
+| `/lyrics on` / `off` | Turn the lyrics on or off |
+| `/lyrics demo` | Play the demo song |
+| `/lyrics reload` | Search the lyrics again |
+| `/lyrics offset <ms>` | Positive values show the lyrics earlier |
 
-## Testi mancanti
+## Missing lyrics
 
-Crea `config/numbfedelyrics/lyrics/Artista - Titolo.lrc` (o `Titolo.lrc`): il file ha la precedenza su LRCLIB.
+Create `config/numbfedelyrics/lyrics/Artist - Title.lrc` (or `Title.lrc`). A local file takes priority over the online sources.
 
-## Test della logica
+## Building from source
 
-`tests/CoreTests.java` non dipende da Minecraft: compila il package `core` con il test ed eseguilo con `java`.
+- macOS or Linux: `./build.sh` (needs JDK 25).
+- Windows: double-click `build.bat`. It downloads Gradle, and a JDK 25 if none is found.
 
-## Font inclusi
+Jars end up in `dist/`. Every push is also built for all versions by GitHub Actions. Pushing a `v*` tag publishes a release with the jars attached.
 
-Anton, Bebas Neue, Bangers e Poppins (SIL Open Font License 1.1), Permanent Marker (Apache 2.0).
-Le licenze sono in `src/main/resources/assets/numbfedelyrics/font/licenses`.
+`tests/CoreTests.java` checks the logic without Minecraft: compile the `core` package together with it and run it with `java`.
+
+## License
+
+[MIT](LICENSE). The bundled fonts, Anton, Bebas Neue, Bangers and Poppins (SIL Open Font License 1.1) and Permanent Marker (Apache 2.0), keep their own licences, in `src/main/resources/assets/numbfedelyrics/font/licenses`.

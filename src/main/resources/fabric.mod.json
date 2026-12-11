@@ -4,14 +4,21 @@
   "version": "${version}",
   "name": "Numbfede's Lyrics",
   "description": "The lyrics of the song you are listening to, word by word, inside your world. Bouncy animations, smart placement, battle words, a now-playing widget with cover art. Lyrics from AMLL TTML DB and LRCLIB. Windows and macOS.",
-  "authors": ["numbfede"],
+  "authors": [
+    "numbfede"
+  ],
   "contact": {
-    "homepage": "https://numbfede.com"
+    "homepage": "https://numbfede.com",
+    "sources": "https://github.com/numbfede/LyricsMod",
+    "issues": "https://github.com/numbfede/LyricsMod/issues"
   },
+  "license": "MIT",
   "icon": "assets/numbfedelyrics/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.numbfede.lyricsmod.LyricsMod"]
+    "client": [
+      "dev.numbfede.lyricsmod.LyricsMod"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.4",
