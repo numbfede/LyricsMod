@@ -47,6 +47,16 @@ for mc in 26.1 26.1.1 26.1.2 26.2 26.3; do
     --argjson ids "$ids" \
     '{changelog: $changelog, changelogType: "markdown", displayName: $name, gameVersions: $ids,
       releaseType: "release", relations: {projects: [{slug: "fabric-api", type: "requiredDependency"}]}}')
+  if [ -n "${CURSEFORGE_PROBE:-}" ]; then
+    url="$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
+    minimal=$(jq -cn --argjson ids "$ids" '{changelog: "test", gameVersions: $ids, releaseType: "release"}')
+    echo "probe full metadata, no file:"; curl -sS "${auth[@]}" --form-string "metadata=${metadata}" "$url"; echo
+    echo "probe minimal metadata, no file:"; curl -sS "${auth[@]}" --form-string "metadata=${minimal}" "$url"; echo
+    echo "probe minimal as json part, no file:"; curl -sS "${auth[@]}" -F "metadata=${minimal};type=application/json" "$url"; echo
+    echo "probe no relations, no file:"; curl -sS "${auth[@]}" --form-string "metadata=$(jq -c 'del(.relations)' <<<"$metadata")" "$url"; echo
+    echo "non-ascii in changelog:"; grep -nP '[^\x00-\x7F]' "$changelog_file" || echo none
+    exit 0
+  fi
   echo "Uploading $(basename "$jar") with game versions $ids"
   echo "$metadata" | jq -c 'del(.changelog)'
   curl -sS --fail-with-body "${auth[@]}" -F "file=@${jar};type=application/java-archive" --form-string "metadata=${metadata}" "$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
