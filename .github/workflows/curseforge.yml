@@ -8,10 +8,6 @@ on:
       version:
         description: 'Mod version to upload (for example 1.7.0)'
         required: true
-      probe:
-        description: 'Only test the API, upload nothing'
-        type: boolean
-        default: false
       stage:
         description: 'Copy the jars to the temporary cf-upload branch (for a manual upload)'
         type: boolean
@@ -44,7 +40,6 @@ jobs:
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: '1868381'
-          CURSEFORGE_PROBE: ${{ inputs.probe && '1' || '' }}
         run: |
           awk '/^## What.s new/{p=1} /^## Upgrading/{p=0} p' ".github/release-notes/v${{ inputs.version }}.md" > changelog.md || true
           .github/scripts/curseforge-upload.sh jars "${{ inputs.version }}" changelog.md

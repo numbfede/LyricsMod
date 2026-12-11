@@ -102,8 +102,11 @@ jobs:
           fi
           echo "created=true" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Un problema con CurseForge non deve far fallire la release su GitHub: in quel caso
+      # si caricano i jar a mano (workflow CurseForge con "stage", poi dal sito).
       - name: Upload to CurseForge
         if: steps.publish.outputs.created == 'true'
+        continue-on-error: true
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: '1868381'
