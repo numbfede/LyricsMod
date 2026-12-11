@@ -12,9 +12,13 @@ on:
         description: 'Only test the API, upload nothing'
         type: boolean
         default: false
+      stage:
+        description: 'Copy the jars to the temporary cf-upload branch (for a manual upload)'
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   upload:
@@ -25,7 +29,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download "v${{ inputs.version }}" --pattern '*.jar' --dir jars
+      - name: Copy jars to the cf-upload branch
+        if: inputs.stage
+        run: |
+          mkdir -p /tmp/stage && cp jars/*.jar /tmp/stage/
+          cd /tmp/stage
+          git init -q -b cf-upload
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -q -m "Jars ${{ inputs.version }} for a manual CurseForge upload"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cf-upload
       - name: Upload to CurseForge
+        if: ${{ !inputs.stage }}
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: '1868381'
