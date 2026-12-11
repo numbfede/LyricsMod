@@ -58,7 +58,7 @@ Create `config/numbfedelyrics/lyrics/Artist - Title.lrc` (or `Title.lrc`). A loc
 - macOS or Linux: `./build.sh` (needs JDK 25).
 - Windows: double-click `build.bat`. It downloads Gradle, and a JDK 25 if none is found.
 
-Jars end up in `dist/`. Every push is also built for all versions by GitHub Actions. Pushing a `v*` tag publishes a release with the jars attached.
+Jars end up in `dist/`. GitHub Actions builds every push for all versions. When `mod_version` in `gradle.properties` changes on `main`, it publishes the release with the jars attached, using `.github/release-notes/v<version>.md` as notes.
 
 `tests/CoreTests.java` checks the logic without Minecraft: compile the `core` package together with it and run it with `java`.
 
