@@ -81,6 +81,7 @@ jobs:
           path: artifacts
           merge-multiple: true
       - name: Publish release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -99,3 +100,15 @@ jobs:
           else
             gh release create "$tag" artifacts/*.jar --target "$GITHUB_SHA" --title "Numbfede's Lyrics $version" --generate-notes
           fi
+          echo "created=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Upload to CurseForge
+        if: steps.publish.outputs.created == 'true'
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: '1868381'
+        run: |
+          if [ -z "$CURSEFORGE_TOKEN" ]; then echo "No CURSEFORGE_TOKEN secret: skipping CurseForge"; exit 0; fi
+          version="${{ steps.publish.outputs.version }}"
+          awk '/^## What.s new/{p=1} /^## Upgrading/{p=0} p' ".github/release-notes/v$version.md" > changelog.md || true
+          .github/scripts/curseforge-upload.sh artifacts "$version" changelog.md

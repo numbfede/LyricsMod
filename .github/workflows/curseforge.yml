@@ -1,0 +1,30 @@
+name: CurseForge
+
+# Carica su CurseForge i jar di una release già pubblicata su GitHub.
+# La build lo fa da sola per ogni nuova release; questo serve per rifarlo a mano.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Mod version to upload (for example 1.7.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v${{ inputs.version }}" --pattern '*.jar' --dir jars
+      - name: Upload to CurseForge
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: '1868381'
+        run: |
+          awk '/^## What.s new/{p=1} /^## Upgrading/{p=0} p' ".github/release-notes/v${{ inputs.version }}.md" > changelog.md || true
+          .github/scripts/curseforge-upload.sh jars "${{ inputs.version }}" changelog.md
