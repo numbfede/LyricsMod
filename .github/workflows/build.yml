@@ -1,0 +1,81 @@
+name: Build
+
+# Compila la mod per ogni versione di Minecraft 26.x.
+# Su un tag v* (per esempio v1.7.0) pubblica anche la release con i jar allegati.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Core tests
+        run: |
+          mkdir -p out
+          javac -d out src/main/java/dev/numbfede/lyricsmod/core/*.java tests/CoreTests.java
+          java -cp out CoreTests
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['26.1', '26.1.1', '26.1.2', '26.2', '26.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+      - name: Build for Minecraft ${{ matrix.mc }}
+        run: gradle build -Pmc=${{ matrix.mc }} --stacktrace
+      - name: Collect jar
+        run: |
+          mkdir -p dist
+          find .local-build/LyricsModBuild/output/${{ matrix.mc }}/libs -name 'numbfedes-lyrics-*.jar' ! -name '*-sources.jar' -exec cp {} dist/ \;
+          ls -la dist
+          test "$(ls dist | wc -l)" -eq 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: numbfedes-lyrics-mc${{ matrix.mc }}
+          path: dist/*.jar
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la artifacts
+          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$notes" ]; then
+            gh release create "$GITHUB_REF_NAME" artifacts/*.jar --title "Numbfede's Lyrics ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/*.jar --title "Numbfede's Lyrics ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
