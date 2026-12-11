@@ -49,6 +49,6 @@ for mc in 26.1 26.1.1 26.1.2 26.2 26.3; do
       releaseType: "release", relations: {projects: [{slug: "fabric-api", type: "requiredDependency"}]}}')
   echo "Uploading $(basename "$jar") with game versions $ids"
   echo "$metadata" | jq -c 'del(.changelog)'
-  curl -sS --fail-with-body "${auth[@]}" --form-string "metadata=${metadata}" -F "file=@${jar}" "$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
+  curl -sS --fail-with-body --http1.1 -H "Expect:" "${auth[@]}" --form-string "metadata=${metadata}" -F "file=@${jar}" "$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
   echo
 done
