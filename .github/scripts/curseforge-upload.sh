@@ -23,6 +23,9 @@ version_id() {
     | map(select(.name == $name and (.gameVersionTypeID as $t | $ids | index($t)))) | .[0].id // empty' <<<"$versions"
 }
 
+for id in 15933 7499 9638 14454; do
+  jq -r --argjson id "$id" --argjson types "$types" 'map(select(.id == $id)) | .[] | "\(.id) \(.name) type=\(.gameVersionTypeID) \(.gameVersionTypeID as $t | $types | map(select(.id == $t)) | .[0].slug)"' <<<"$versions"
+done
 fabric=$(version_id "Fabric" "modloader")
 client=$(version_id "Client" "environment")
 java=$(version_id "Java 25" "java")
@@ -48,6 +51,7 @@ for mc in 26.1 26.1.1 26.1.2 26.2 26.3; do
     '{changelog: $changelog, changelogType: "markdown", displayName: $name, gameVersions: $ids,
       releaseType: "release", relations: {projects: [{slug: "fabric-api", type: "requiredDependency"}]}}')
   echo "Uploading $(basename "$jar") with game versions $ids"
-  curl -fsS "${auth[@]}" -F "metadata=${metadata}" -F "file=@${jar}" "$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
+  echo "$metadata" | jq -c 'del(.changelog)'
+  curl -sS --fail-with-body "${auth[@]}" -F "metadata=${metadata}" -F "file=@${jar}" "$api/projects/${CURSEFORGE_PROJECT_ID}/upload-file"
   echo
 done
