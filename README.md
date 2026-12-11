@@ -1,4 +1,4 @@
-<p align="center"><img src="src/main/resources/assets/numbfedelyrics/icon.png" width="96" alt="Numbfede's Lyrics icon"></p>
+<p align="center"><img src="docs/logo.png" width="112" alt="Numbfede's Lyrics icon"></p>
 
 # Numbfede's Lyrics
 
