@@ -3,18 +3,17 @@ package dev.numbfede.lyricsmod;
 import dev.numbfede.lyricsmod.core.CinematicDetector;
 import dev.numbfede.lyricsmod.core.WidgetPlacement;
 import dev.numbfede.lyricsmod.ui.Glass;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
+import dev.numbfede.lyricsmod.compat.CompatHud;
+import dev.numbfede.lyricsmod.compat.GuiCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
 
 /** Riquadro minimale "in riproduzione": copertina, titolo, artista e avanzamento, in vetro viola. */
-public final class NowPlayingHud implements HudElement {
+public final class NowPlayingHud extends CompatHud {
     static final int HEIGHT = 34;
     private static final int PADDING = 4;
     private static final int COVER = 26;
@@ -43,7 +42,7 @@ public final class NowPlayingHud implements HudElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    protected void draw(GuiGraphicsExtractor graphics) {
         drawn = false;
         if (!config.widgetEnabled || cinematic.isActive()) {
             return;
@@ -101,7 +100,7 @@ public final class NowPlayingHud implements HudElement {
         int y = PADDING;
         if (texture != null) {
             int size = CoverArt.size();
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, COVER, COVER, size, size, size, size);
+            GuiCompat.blitTextured(graphics, texture, x, y, 0f, 0f, COVER, COVER, size, size, size, size);
         } else {
             graphics.fillGradient(x, y, x + COVER, y + COVER, 0xFF6A2CF0, 0xFFFF71CE);
             graphics.centeredText(font, "♪", x + COVER / 2, y + COVER / 2 - 4, 0xFFFFFFFF);

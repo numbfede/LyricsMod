@@ -36,7 +36,8 @@ public final class LyricsMod implements ClientModInitializer {
         CombatTracker combat = new CombatTracker();
         combat.register();
         LyricsRenderer renderer = new LyricsRenderer(engine, config, cinematic, combat);
-        LevelRenderEvents.COLLECT_SUBMITS.register(renderer::render);
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> renderer.render(
+                new LevelView(context.levelState().cameraRenderState, context.poseStack(), context.submitNodeCollector())));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("numbfedelyrics", "lyrics"), new LyricsHud(engine, config, cinematic));
         CoverArt cover = new CoverArt(dataDir.resolve("cover.img"));
         NowPlayingHud widget = new NowPlayingHud(engine, config, cinematic, cover);

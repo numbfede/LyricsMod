@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.numbfede.lyricsmod.core.ImageScaler;
 import dev.numbfede.lyricsmod.media.MediaWatcher.MediaState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.numbfede.lyricsmod.compat.GuiCompat;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -253,12 +253,12 @@ public final class CoverArt {
         }
         Identifier previous = texture;
         Identifier next = Identifier.fromNamespaceAndPath("numbfedelyrics", "cover/" + (++textureCounter));
-        minecraft.getTextureManager().register(next, new DynamicTexture(() -> "Numbfede's Lyrics cover", image));
+        GuiCompat.registerImage(next, "Numbfede's Lyrics cover", image);
         texture = next;
         textureKey = key;
         uploaded = argb;
         if (previous != null) {
-            minecraft.getTextureManager().release(previous);
+            GuiCompat.releaseImage(previous);
         }
     }
 
