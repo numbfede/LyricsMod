@@ -17,11 +17,11 @@ jobs:
       - run: gradle compileJava -Pmc=26.4 || true
       - name: Dump API
         run: |
-          MC=$(find ~/.gradle .gradle .local-build -name 'minecraft-*26.4*.jar' 2>/dev/null | grep -v sources | head -5); echo "$MC"
-          FA=$(find ~/.gradle -name 'fabric-rendering-v1*.jar' | grep -v sources | grep -v '26\.[123]' | head -3); echo "$FA"
-          CP=$(echo $MC $FA | tr ' ' ':')
-          for j in $MC; do unzip -l $j | grep -E 'renderer/texture/[A-Za-z]*Texture.class|RenderPipelines|client/gui/GuiGraphics|components/events|hud/HudElement|sounds/SimpleSoundInstance' | awk '{print $4}'; done
-          for c in net.minecraft.client.gui.components.Renderable net.minecraft.client.gui.screens.Screen net.minecraft.client.resources.sounds.SimpleSoundInstance net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.renderer.texture.DynamicTexture net.minecraft.client.renderer.RenderPipelines; do echo "=== $c"; javap -cp "$CP" -public $c 2>&1 | head -150; done
-          for j in $FA; do unzip -l $j | grep -i 'level\|world' | awk '{print $4}'; done
-          for j in $FA; do for c in $(unzip -l $j | awk '{print $4}' | grep 'rendering/v1/.*\(Level\|World\).*\.class$' | sed 's/\.class$//;s/\//./g'); do echo "=== $c"; javap -cp "$CP" -public $c 2>&1 | head -40; done; done
-          for j in $MC; do for c in $(unzip -l $j | awk '{print $4}' | grep -E 'client/gui/(components/)?hud/.*\.class$|HudElement' | sed 's/\.class$//;s/\//./g' | head -5); do echo "=== $c"; javap -cp "$CP" -public $c; done; done
+          MC=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.jar' | head -1)
+          FA=$(find ~/.gradle -name 'fabric-rendering-v1-30*.jar' | grep -v sources | head -1)
+          CP="$MC:$FA"
+          unzip -l $MC | awk '{print $4}' | grep -E 'client/renderer/texture/[A-Za-z]+\.class$|GuiPipeline|NativeImage'
+          unzip -l $FA | awk '{print $4}' | grep -E 'hud/'
+          for c in net.minecraft.client.gui.GuiPipeline net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$CollectSubmits' net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents net.minecraft.client.renderer.texture.AbstractTexture net.minecraft.client.renderer.texture.TextureManager; do echo "=== $c"; javap -cp "$CP" -public "$c" 2>&1 | head -80; done
+          for c in $(unzip -l $MC | awk '{print $4}' | grep -E 'client/renderer/texture/[A-Za-z]*(Dynamic|Native|Image)[A-Za-z]*\.class$' | sed 's/\.class$//;s/\//./g'); do echo "=== $c"; javap -cp "$CP" -public $c | head -40; done
+          javap -cp "$CP" -public net.minecraft.sounds.SoundEvents | grep -i "UI_BUTTON_CLICK"
