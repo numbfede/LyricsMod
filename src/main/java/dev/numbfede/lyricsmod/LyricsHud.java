@@ -3,8 +3,7 @@ package dev.numbfede.lyricsmod;
 import dev.numbfede.lyricsmod.core.CinematicDetector;
 import dev.numbfede.lyricsmod.core.DisplayOptions;
 import dev.numbfede.lyricsmod.core.LyricsTimeline;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
+import dev.numbfede.lyricsmod.compat.CompatHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,7 +12,7 @@ import org.joml.Matrix3x2fStack;
 import java.util.List;
 
 /** Modalità "sopra la hotbar": non copre il centro dello schermo e non è visibile nel mondo. */
-public final class LyricsHud implements HudElement {
+public final class LyricsHud extends CompatHud {
     private static final int BOTTOM_MARGIN = 58;
 
     private final LyricsEngine engine;
@@ -27,7 +26,7 @@ public final class LyricsHud implements HudElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    protected void draw(GuiGraphicsExtractor graphics) {
         // In cinematica i testi stanno nel mondo, per avere profondità e riflessi.
         if (!config.enabled || config.mode != DisplayOptions.Mode.HUD || cinematic.isActive()) {
             return;

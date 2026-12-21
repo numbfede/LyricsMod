@@ -2,7 +2,7 @@
 # Compila Numbfede's Lyrics per ogni versione 26.x stabile su macOS e Linux. I jar finiscono in dist/.
 # Serve un JDK 25. Se manca un Gradle adatto, scarica il suo in .local-build/.
 set -u
-VERSIONS=(26.1 26.1.1 26.1.2 26.2 26.3)
+VERSIONS=(26.1 26.1.1 26.1.2 26.2 26.3 26.4 26.4.1)
 GRADLE_VERSION=9.8.2
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"

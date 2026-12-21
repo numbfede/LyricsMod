@@ -1,5 +1,7 @@
 package dev.numbfede.lyricsmod.ui;
 
+import dev.numbfede.lyricsmod.compat.CompatScreen;
+import dev.numbfede.lyricsmod.compat.GuiCompat;
 import dev.numbfede.lyricsmod.LyricsConfig;
 import dev.numbfede.lyricsmod.LyricsEngine;
 import dev.numbfede.lyricsmod.NowPlayingHud;
@@ -9,9 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * Menu in vetro viola. Il gioco resta visibile accanto al pannello, così ogni modifica si vede subito
  * sul testo vero o sul brano dimostrativo; il riquadro "in riproduzione" si trascina direttamente.
  */
-public final class LyricsScreen extends Screen {
+public final class LyricsScreen extends CompatScreen {
     private enum Tab { LOOK, POSITION, WORLD, WIDGET }
 
     private static final int PANEL_WIDTH = 224;
@@ -269,12 +269,12 @@ public final class LyricsScreen extends Screen {
     // ------------------------------------------------------------------------------------ disegno
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         // Nessuno sfondo: serve vedere il risultato sul gioco.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    protected void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         engine.requestPreview();
         if (tab == Tab.POSITION && scatterMode() && config.anchor == DisplayOptions.Anchor.FOLLOW) {
             drawSpreadGuide(graphics);
@@ -472,7 +472,7 @@ public final class LyricsScreen extends Screen {
     }
 
     private static void click() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f));
+        GuiCompat.clickSound();
     }
 
     private static Component label(String key) {

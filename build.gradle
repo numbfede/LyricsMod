@@ -14,7 +14,10 @@ base.archivesName = 'numbfedes-lyrics'
 layout.buildDirectory = file("${localBuildRoot}/LyricsModBuild/output/${mc}")
 
 // Le poche API diverse tra le versioni stanno in sorgenti separati.
-sourceSets.main.java.srcDir(mc.startsWith('26.1') ? 'compat/26.1' : 'compat/26.2')
+def compatDirs = mc.startsWith('26.1') ? ['compat/26.1', 'compat/pre26.4']
+        : mc.startsWith('26.4') ? ['compat/26.4']
+        : ['compat/26.2', 'compat/pre26.4']
+compatDirs.each { sourceSets.main.java.srcDir(it) }
 
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"

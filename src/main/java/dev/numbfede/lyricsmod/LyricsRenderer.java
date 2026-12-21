@@ -6,7 +6,6 @@ import dev.numbfede.lyricsmod.core.CinematicDetector;
 import dev.numbfede.lyricsmod.core.DisplayOptions;
 import dev.numbfede.lyricsmod.core.LyricsTimeline;
 import dev.numbfede.lyricsmod.core.SmartDepth;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -100,13 +99,13 @@ public final class LyricsRenderer {
         this.combat = combat;
     }
 
-    public void render(LevelRenderContext context) {
+    public void render(LevelView context) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.level == null) {
             return;
         }
 
-        CameraRenderState camera = context.levelState().cameraRenderState;
+        CameraRenderState camera = context.camera();
         Vec3 playerEye = minecraft.player.getEyePosition();
         boolean inCinematic = cinematic.update(camera.yRot, camera.xRot,
                 minecraft.player.getYRot(), minecraft.player.getXRot(),
@@ -158,7 +157,7 @@ public final class LyricsRenderer {
     }
 
     /** Il testo davanti agli occhi: la modalità classica, e quella usata in cinematica. */
-    private void renderFollow(LevelRenderContext context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
+    private void renderFollow(LevelView context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
                               LyricsTimeline.Frame frame, float delta, boolean inCinematic, Vec3 playerEye) {
         lastPlacement = inCinematic ? Placement.CINEMATIC : Placement.FOLLOW;
         placedKey = Long.MIN_VALUE;
@@ -240,7 +239,7 @@ public final class LyricsRenderer {
     }
 
     /** Parole che restano dove sono comparse: in piedi davanti a te, oppure stese sul pavimento. */
-    private void renderPlaced(LevelRenderContext context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
+    private void renderPlaced(LevelView context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
                               LyricsTimeline.Frame frame, float delta, boolean floor) {
         lastPlacement = floor ? Placement.FLOOR : Placement.WORLD;
         anchor = null;
@@ -320,7 +319,7 @@ public final class LyricsRenderer {
     }
 
     /** Combattimento: le parole formano un arco sopra l'avversario e si girano verso di te. */
-    private void renderBattle(LevelRenderContext context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
+    private void renderBattle(LevelView context, Minecraft minecraft, CameraRenderState camera, Quaternionf view,
                               LivingEntity target, LyricsTimeline.Frame frame, float delta) {
         lastPlacement = Placement.BATTLE;
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
@@ -371,7 +370,7 @@ public final class LyricsRenderer {
      * Disegna un gruppo di parole. Ogni parola ha la sua posa, così il posizionamento intelligente
      * può avvicinarla alla camera senza spostarla a schermo.
      */
-    private void emit(LevelRenderContext context, Minecraft minecraft, Vec3 cameraPos, List<LyricsPainter.PlacedWord> words,
+    private void emit(LevelView context, Minecraft minecraft, Vec3 cameraPos, List<LyricsPainter.PlacedWord> words,
                       Vector3f origin, Quaternionf rotation, Vector3f offset, Quaternionf tilt, float scale, Font.DisplayMode mode,
                       boolean smart, long groupKey, float delta) {
         if (smart && groupKey != pullKey) {
@@ -379,8 +378,8 @@ public final class LyricsRenderer {
             pullKey = groupKey;
         }
         List<AABB> obstacles = smart ? obstacles(minecraft, cameraPos, origin.length() + 4f) : List.of();
-        PoseStack pose = context.poseStack();
-        SubmitNodeCollector collector = context.submitNodeCollector();
+        PoseStack pose = context.pose();
+        SubmitNodeCollector collector = context.collector();
         Matrix4f orientation = new Matrix4f().rotation(new Quaternionf(rotation).mul(tilt));
         for (LyricsPainter.PlacedWord word : words) {
             Vector3f position = new Vector3f(word.centerX() * scale, -word.centerY() * scale, 0f)
