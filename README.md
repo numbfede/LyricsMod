@@ -4,7 +4,7 @@
 
 The lyrics of the song you are listening to, word by word, inside your Minecraft world.
 
-Client-side Fabric mod for Minecraft **26.1, 26.1.1, 26.1.2, 26.2 and 26.3** (Java 25). Works on **Windows** and **macOS**.
+Client-side Fabric mod for Minecraft **26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1** (Java 25). Works on **Windows** and **macOS**.
 
 **[⬇ Download the latest release](https://github.com/numbfede/LyricsMod/releases/latest)**
 
