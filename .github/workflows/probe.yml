@@ -18,10 +18,9 @@ jobs:
       - name: Dump API
         run: |
           MC=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.jar' | head -1)
-          FA=$(find ~/.gradle -name 'fabric-rendering-v1-30*.jar' | grep -v sources | head -1)
-          CP="$MC:$FA"
-          unzip -l $MC | awk '{print $4}' | grep -E 'client/renderer/texture/[A-Za-z]+\.class$|GuiPipeline|NativeImage'
-          unzip -l $FA | awk '{print $4}' | grep -E 'hud/'
-          for c in net.minecraft.client.gui.GuiPipeline net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement 'net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents$CollectSubmits' net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents net.minecraft.client.renderer.texture.AbstractTexture net.minecraft.client.renderer.texture.TextureManager; do echo "=== $c"; javap -cp "$CP" -public "$c" 2>&1 | head -80; done
-          for c in $(unzip -l $MC | awk '{print $4}' | grep -E 'client/renderer/texture/[A-Za-z]*(Dynamic|Native|Image)[A-Za-z]*\.class$' | sed 's/\.class$//;s/\//./g'); do echo "=== $c"; javap -cp "$CP" -public $c | head -40; done
-          javap -cp "$CP" -public net.minecraft.sounds.SoundEvents | grep -i "UI_BUTTON_CLICK"
+          SRC=$(find ~/.gradle .gradle -name 'minecraft-merged*26.4*sources*.jar' | head -1); echo "sources: $SRC"
+          CP="$MC"
+          for c in $(unzip -l $MC | awk '{print $4}' | grep -E 'client/renderer/texture/(TextureProvider|TextureHandle|ExternalTextureProvider|TextureContents|TextureResources|SkinTextureDownloader)[A-Za-z$]*\.class$' | sed 's/\.class$//;s/\//./g'); do echo "=== $c"; javap -cp "$CP" -public "$c" | head -40; done
+          echo "=== users of ExternalTextureProvider"
+          mkdir x && cd x && unzip -q $MC 'net/minecraft/client/**' && grep -rl "ExternalTextureProvider" . | head -10
+          for f in $(grep -rl "ExternalTextureProvider" . | head -4); do echo "--- $f"; javap -c -p "$f" | grep -B2 -A12 "ExternalTextureProvider" | head -60; done
